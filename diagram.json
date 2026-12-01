@@ -7,45 +7,35 @@
       "type": "wokwi-arduino-mega",
       "id": "mega",
       "top": 20,
-      "left": -20,
+      "left": -40,
       "attrs": {}
     },
     {
-      "type": "board-ssd1306",
+      "type": "chip-cd4050be",
+      "id": "cd4050",
+      "top": 95,
+      "left": 365,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-ili9341",
       "id": "tft",
-      "top": 55,
-      "left": 520,
-      "attrs": {
-        "i2cAddress": "0x3c"
-      }
-    },
-    {
-      "type": "wokwi-microsd-card",
-      "id": "sd",
-      "top": 390,
-      "left": 180,
+      "top": 25,
+      "left": 545,
+      "rotate": 270,
       "attrs": {}
-    },
-    {
-      "type": "wokwi-ds1307",
-      "id": "rtc",
-      "top": 430,
-      "left": 400,
-      "attrs": {
-        "initTime": "now"
-      }
     },
     {
       "type": "wokwi-ky-040",
       "id": "encoder",
-      "top": 55,
-      "left": 690,
+      "top": 80,
+      "left": 885,
       "attrs": {}
     },
     {
       "type": "wokwi-pushbutton",
       "id": "back",
-      "top": -85,
+      "top": -115,
       "left": 430,
       "attrs": {
         "color": "yellow",
@@ -55,58 +45,92 @@
     {
       "type": "wokwi-pushbutton",
       "id": "home",
-      "top": -85,
+      "top": -115,
       "left": 530,
       "attrs": {
-        "color": "blue",
+        "color": "black",
         "label": "HOME"
       }
     },
     {
       "type": "wokwi-pushbutton",
       "id": "m1",
-      "top": -85,
+      "top": -115,
       "left": 640,
       "attrs": {
-        "color": "green",
+        "color": "black",
         "label": "M1"
       }
     },
     {
       "type": "wokwi-pushbutton",
       "id": "m2",
-      "top": -85,
+      "top": -115,
       "left": 720,
       "attrs": {
-        "color": "green",
+        "color": "black",
         "label": "M2"
       }
     },
     {
       "type": "wokwi-pushbutton",
       "id": "m3",
-      "top": -85,
+      "top": -115,
       "left": 800,
       "attrs": {
-        "color": "green",
+        "color": "black",
         "label": "M3"
       }
     },
     {
       "type": "wokwi-pushbutton",
       "id": "m4",
-      "top": -85,
+      "top": -115,
       "left": 880,
       "attrs": {
-        "color": "green",
+        "color": "black",
         "label": "M4"
+      }
+    },
+    {
+      "type": "wokwi-microsd-card",
+      "id": "sd",
+      "top": 410,
+      "left": 165,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-ds1307",
+      "id": "rtc",
+      "top": 430,
+      "left": 360,
+      "attrs": {
+        "initTime": "now"
+      }
+    },
+    {
+      "type": "chip-i2c-level",
+      "id": "i2c_conv",
+      "top": 415,
+      "left": 535,
+      "attrs": {}
+    },
+    {
+      "type": "chip-bme280",
+      "id": "bme",
+      "top": 430,
+      "left": 685,
+      "attrs": {
+        "temperature": "23",
+        "humidity": "48",
+        "pressure": "1013"
       }
     },
     {
       "type": "wokwi-rgb-led",
       "id": "status",
       "top": 315,
-      "left": 830,
+      "left": 980,
       "attrs": {
         "common": "cathode"
       }
@@ -115,37 +139,37 @@
       "type": "wokwi-resistor",
       "id": "rr",
       "top": 285,
-      "left": 690,
+      "left": 850,
       "rotate": 90,
       "attrs": {
-        "value": "330"
+        "value": "220"
       }
     },
     {
       "type": "wokwi-resistor",
       "id": "rg",
       "top": 325,
-      "left": 690,
+      "left": 850,
       "rotate": 90,
       "attrs": {
-        "value": "330"
+        "value": "220"
       }
     },
     {
       "type": "wokwi-resistor",
       "id": "rb",
       "top": 365,
-      "left": 690,
+      "left": 850,
       "rotate": 90,
       "attrs": {
-        "value": "330"
+        "value": "220"
       }
     },
     {
       "type": "wokwi-buzzer",
       "id": "buzzer",
       "top": 445,
-      "left": 815,
+      "left": 965,
       "attrs": {
         "volume": "0.1"
       }
@@ -153,32 +177,43 @@
     {
       "type": "wokwi-text",
       "id": "title",
-      "top": -205,
-      "left": -10,
+      "top": -215,
+      "left": -30,
       "attrs": {
-        "text": "Arduino Mega PC Control Panel",
-        "fontSize": "24",
+        "text": "Arduino Mega PC Control Panel (ST7789V/ILI9341 + BME280 + DS3231 + MicroSD)",
+        "fontSize": "20",
         "color": "blue"
       }
     },
     {
       "type": "wokwi-text",
       "id": "controlsLabel",
-      "top": -205,
-      "left": 610,
+      "top": -175,
+      "left": 580,
       "attrs": {
-        "text": "CONTROLS",
-        "fontSize": "16",
+        "text": "CONTROLS (1x Yellow BACK + 5x Black HOME/M1-M4 + KY-040)",
+        "fontSize": "14",
         "color": "green"
       }
     },
     {
       "type": "wokwi-text",
-      "id": "storageLabel",
-      "top": 370,
-      "left": 250,
+      "id": "levelLabel",
+      "top": 65,
+      "left": 335,
       "attrs": {
-        "text": "STORAGE / RTC",
+        "text": "CD4050BE (5V->3.3V)",
+        "fontSize": "12",
+        "color": "orange"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "storageLabel",
+      "top": 380,
+      "left": 180,
+      "attrs": {
+        "text": "MicroSD (5V SPI) / DS3231 RTC / I2C 5V-3.3V / BME280",
         "fontSize": "14",
         "color": "blue"
       }
@@ -186,50 +221,193 @@
     {
       "type": "wokwi-text",
       "id": "statusLabel",
-      "top": 275,
-      "left": 790,
+      "top": 255,
+      "left": 855,
       "attrs": {
-        "text": "STATUS",
-        "fontSize": "14",
+        "text": "RGB LED (3x 220 Ohm) + KY-006",
+        "fontSize": "13",
         "color": "red"
       }
     }
   ],
   "connections": [
     [
-      "mega:20",
-      "tft:SDA",
-      "green",
+      "mega:3.3V",
+      "cd4050:VCC",
+      "orange",
       [
-        "v5",
+        "v0"
+      ]
+    ],
+    [
+      "mega:GND.1",
+      "cd4050:GND",
+      "",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "mega:52",
+      "cd4050:IN1",
+      "orange",
+      [
+        "h35",
+        "v0"
+      ]
+    ],
+    [
+      "cd4050:OUT1",
+      "tft:SCK",
+      "orange",
+      [
+        "h-15",
+        "v-55",
         "h0"
       ]
     ],
     [
-      "mega:21",
-      "tft:SCL",
+      "mega:51",
+      "cd4050:IN2",
+      "green",
+      [
+        "h45",
+        "v0"
+      ]
+    ],
+    [
+      "cd4050:OUT2",
+      "tft:MOSI",
+      "green",
+      [
+        "h-25",
+        "v-80",
+        "h0"
+      ]
+    ],
+    [
+      "mega:53",
+      "cd4050:IN3",
+      "purple",
+      [
+        "h55",
+        "v0"
+      ]
+    ],
+    [
+      "cd4050:OUT3",
+      "tft:CS",
+      "purple",
+      [
+        "h-35",
+        "v-105",
+        "h0"
+      ]
+    ],
+    [
+      "mega:49",
+      "cd4050:IN4",
       "blue",
       [
-        "v15",
+        "h65",
+        "v75",
+        "h115",
+        "v0"
+      ]
+    ],
+    [
+      "cd4050:OUT4",
+      "tft:D/C",
+      "blue",
+      [
+        "h15",
+        "v-165",
         "h0"
+      ]
+    ],
+    [
+      "mega:48",
+      "cd4050:IN5",
+      "cyan",
+      [
+        "h75",
+        "v95",
+        "h115",
+        "v0"
+      ]
+    ],
+    [
+      "cd4050:OUT5",
+      "tft:RST",
+      "cyan",
+      [
+        "h25",
+        "v-145",
+        "h0"
+      ]
+    ],
+    [
+      "cd4050:IN1",
+      "cd4050:OUT1",
+      "",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "cd4050:IN2",
+      "cd4050:OUT2",
+      "",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "cd4050:IN3",
+      "cd4050:OUT3",
+      "",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "cd4050:IN4",
+      "cd4050:OUT4",
+      "",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "cd4050:IN5",
+      "cd4050:OUT5",
+      "",
+      [
+        "v0"
       ]
     ],
     [
       "mega:5V",
       "tft:VCC",
-      "red",
+      "",
       [
-        "v-155",
-        "h0"
+        "v0"
+      ]
+    ],
+    [
+      "mega:3.3V",
+      "tft:LED",
+      "",
+      [
+        "v0"
       ]
     ],
     [
       "mega:GND.1",
       "tft:GND",
-      "black",
+      "",
       [
-        "v-15",
-        "h0"
+        "v0"
       ]
     ],
     [
@@ -257,7 +435,7 @@
       ]
     ],
     [
-      "mega:49",
+      "mega:47",
       "sd:CS",
       "purple",
       [
@@ -313,6 +491,108 @@
       ]
     ],
     [
+      "rtc:SDA",
+      "i2c_conv:HV1",
+      "green",
+      [
+        "v-20",
+        "h0"
+      ]
+    ],
+    [
+      "rtc:SCL",
+      "i2c_conv:HV2",
+      "blue",
+      [
+        "v-10",
+        "h0"
+      ]
+    ],
+    [
+      "mega:5V",
+      "i2c_conv:HV",
+      "",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "mega:3.3V",
+      "i2c_conv:LV",
+      "",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "mega:GND.1",
+      "i2c_conv:GND1",
+      "",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "mega:GND.1",
+      "i2c_conv:GND2",
+      "",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "i2c_conv:LV",
+      "bme:VCC",
+      "orange",
+      [
+        "h25",
+        "v0"
+      ]
+    ],
+    [
+      "i2c_conv:GND2",
+      "bme:GND",
+      "black",
+      [
+        "h15",
+        "v0"
+      ]
+    ],
+    [
+      "i2c_conv:LV2",
+      "bme:SCL",
+      "blue",
+      [
+        "h35",
+        "v0"
+      ]
+    ],
+    [
+      "i2c_conv:LV1",
+      "bme:SDA",
+      "green",
+      [
+        "h45",
+        "v0"
+      ]
+    ],
+    [
+      "i2c_conv:HV1",
+      "i2c_conv:LV1",
+      "",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "i2c_conv:HV2",
+      "i2c_conv:LV2",
+      "",
+      [
+        "v0"
+      ]
+    ],
+    [
       "mega:2",
       "encoder:CLK",
       "green",
@@ -342,19 +622,17 @@
     [
       "mega:5V",
       "encoder:VCC",
-      "red",
+      "",
       [
-        "v65",
-        "h0"
+        "v0"
       ]
     ],
     [
       "mega:GND.1",
       "encoder:GND",
-      "black",
+      "",
       [
-        "v190",
-        "h0"
+        "v0"
       ]
     ],
     [

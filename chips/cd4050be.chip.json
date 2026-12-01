@@ -1,0 +1,22 @@
+{
+  "name": "CD4050BE",
+  "author": "Coursework Project",
+  "pins": [
+    "VCC",
+    "OUT1",
+    "IN1",
+    "OUT2",
+    "IN2",
+    "OUT3",
+    "IN3",
+    "GND",
+    "IN4",
+    "OUT4",
+    "IN5",
+    "OUT5",
+    "NC1",
+    "IN6",
+    "OUT6",
+    "NC2"
+  ]
+}

@@ -2,8 +2,21 @@
 version = 1
 firmware = ".pio/build/megaatmega2560/firmware.hex"
 elf = ".pio/build/megaatmega2560/firmware.elf"
+rfc2217ServerPort = 4000
 
 [[sdcard]]
 folder = "sdcard"
 size = "32M"
 writeback = true
+
+[[chip]]
+name = "bme280"
+binary = "chips/bme280.chip.wasm"
+
+[[chip]]
+name = "cd4050be"
+binary = "chips/cd4050be.chip.wasm"
+
+[[chip]]
+name = "i2c-level"
+binary = "chips/i2c_level.chip.wasm"

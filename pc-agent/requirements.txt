@@ -1,0 +1,4 @@
+pyserial==3.5
+psutil>=5.9,<9
+WMI==1.5.1
+pywin32>=306

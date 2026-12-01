@@ -1,0 +1,44 @@
+{
+  "serial_port": "COM6",
+  "baud_rate": 115200,
+  "ping_interval_seconds": 2,
+  "monitor_interval_seconds": 1,
+  "disk_path": "C:\\",
+  "programs": {
+    "0": {
+      "name": "Browser",
+      "type": "url",
+      "target": "https://www.google.com"
+    },
+    "1": {
+      "name": "VS Code",
+      "type": "command",
+      "command": [
+        "%LOCALAPPDATA%\\Programs\\Microsoft VS Code\\Code.exe"
+      ]
+    },
+    "2": {
+      "name": "Arduino IDE",
+      "type": "command",
+      "command": [
+        "C:\\Program Files\\Arduino IDE\\Arduino IDE.exe"
+      ]
+    },
+    "3": {
+      "name": "Discord",
+      "type": "command",
+      "command": [
+        "%LOCALAPPDATA%\\Discord\\Update.exe",
+        "--processStart",
+        "Discord.exe"
+      ]
+    },
+    "4": {
+      "name": "Task Manager",
+      "type": "command",
+      "command": [
+        "taskmgr.exe"
+      ]
+    }
+  }
+}

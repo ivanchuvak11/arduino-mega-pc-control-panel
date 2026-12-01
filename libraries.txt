@@ -1,2 +1,6 @@
-U8g2
+Adafruit GFX Library
+Adafruit ILI9341
+Adafruit ST7735 and ST7789 Library
+Adafruit BME280 Library
 RTClib
+SD

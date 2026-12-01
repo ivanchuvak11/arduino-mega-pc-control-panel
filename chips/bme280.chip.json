@@ -1,0 +1,40 @@
+{
+  "name": "BME280",
+  "author": "Coursework Project",
+  "pins": [
+    "VCC",
+    "GND",
+    "SCL",
+    "SDA",
+    "",
+    "",
+    "",
+    ""
+  ],
+  "controls": [
+    {
+      "id": "temperature",
+      "label": "Room Temperature (°C)",
+      "type": "range",
+      "min": -10,
+      "max": 60,
+      "step": 1
+    },
+    {
+      "id": "humidity",
+      "label": "Room Humidity (%)",
+      "type": "range",
+      "min": 0,
+      "max": 100,
+      "step": 1
+    },
+    {
+      "id": "pressure",
+      "label": "Atmospheric Pressure (hPa)",
+      "type": "range",
+      "min": 950,
+      "max": 1060,
+      "step": 1
+    }
+  ]
+}
