@@ -1,43 +1,58 @@
 {
-  "serial_port": "COM6",
+  "serial_port": "auto",
   "baud_rate": 115200,
   "ping_interval_seconds": 2,
   "monitor_interval_seconds": 1,
   "disk_path": "C:\\",
+  "weather": {
+    "city": "Рівне",
+    "latitude": 50.6199,
+    "longitude": 26.2516,
+    "update_interval_seconds": 600
+  },
   "programs": {
     "0": {
-      "name": "Browser",
-      "type": "url",
-      "target": "https://www.google.com"
+      "name": "Google Chrome",
+      "type": "command",
+      "command": [
+        "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"
+      ],
+      "fallbacks": [
+        [
+          "%LOCALAPPDATA%\\Google\\Chrome\\Application\\chrome.exe"
+        ]
+      ]
     },
     "1": {
       "name": "VS Code",
       "type": "command",
       "command": [
-        "%LOCALAPPDATA%\\Programs\\Microsoft VS Code\\Code.exe"
+        "C:\\Program Files\\Microsoft VS Code\\Code.exe"
+      ],
+      "fallbacks": [
+        [
+          "%LOCALAPPDATA%\\Programs\\Microsoft VS Code\\Code.exe"
+        ]
       ]
     },
     "2": {
       "name": "Arduino IDE",
       "type": "command",
       "command": [
-        "C:\\Program Files\\Arduino IDE\\Arduino IDE.exe"
+        "%LOCALAPPDATA%\\Programs\\Arduino IDE\\Arduino IDE.exe"
+      ],
+      "fallbacks": [
+        [
+          "C:\\Program Files\\Arduino IDE\\Arduino IDE.exe"
+        ]
       ]
     },
     "3": {
-      "name": "Discord",
+      "name": "NitroSense",
       "type": "command",
       "command": [
-        "%LOCALAPPDATA%\\Discord\\Update.exe",
-        "--processStart",
-        "Discord.exe"
-      ]
-    },
-    "4": {
-      "name": "Task Manager",
-      "type": "command",
-      "command": [
-        "taskmgr.exe"
+        "explorer.exe",
+        "shell:AppsFolder\\AcerIncorporated.NitroSenseV31_48frkmn4z8aw4!App"
       ]
     }
   }

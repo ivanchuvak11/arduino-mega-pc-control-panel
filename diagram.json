@@ -109,24 +109,6 @@
       }
     },
     {
-      "type": "chip-i2c-level",
-      "id": "i2c_conv",
-      "top": 415,
-      "left": 535,
-      "attrs": {}
-    },
-    {
-      "type": "chip-bme280",
-      "id": "bme",
-      "top": 430,
-      "left": 685,
-      "attrs": {
-        "temperature": "23",
-        "humidity": "48",
-        "pressure": "1013"
-      }
-    },
-    {
       "type": "wokwi-rgb-led",
       "id": "status",
       "top": 315,
@@ -180,7 +162,7 @@
       "top": -215,
       "left": -30,
       "attrs": {
-        "text": "Arduino Mega PC Control Panel (ST7789V/ILI9341 + BME280 + DS3231 + MicroSD)",
+        "text": "Arduino Mega PC Control Panel (ST7789V/ILI9341 + RTC + MicroSD)",
         "fontSize": "20",
         "color": "blue"
       }
@@ -213,7 +195,7 @@
       "top": 380,
       "left": 180,
       "attrs": {
-        "text": "MicroSD (5V SPI) / DS3231 RTC / I2C 5V-3.3V / BME280",
+        "text": "MicroSD (5V SPI) / RTC",
         "fontSize": "14",
         "color": "blue"
       }
@@ -486,108 +468,6 @@
       "mega:GND.1",
       "rtc:GND",
       "black",
-      [
-        "v0"
-      ]
-    ],
-    [
-      "rtc:SDA",
-      "i2c_conv:HV1",
-      "green",
-      [
-        "v-20",
-        "h0"
-      ]
-    ],
-    [
-      "rtc:SCL",
-      "i2c_conv:HV2",
-      "blue",
-      [
-        "v-10",
-        "h0"
-      ]
-    ],
-    [
-      "mega:5V",
-      "i2c_conv:HV",
-      "",
-      [
-        "v0"
-      ]
-    ],
-    [
-      "mega:3.3V",
-      "i2c_conv:LV",
-      "",
-      [
-        "v0"
-      ]
-    ],
-    [
-      "mega:GND.1",
-      "i2c_conv:GND1",
-      "",
-      [
-        "v0"
-      ]
-    ],
-    [
-      "mega:GND.1",
-      "i2c_conv:GND2",
-      "",
-      [
-        "v0"
-      ]
-    ],
-    [
-      "i2c_conv:LV",
-      "bme:VCC",
-      "orange",
-      [
-        "h25",
-        "v0"
-      ]
-    ],
-    [
-      "i2c_conv:GND2",
-      "bme:GND",
-      "black",
-      [
-        "h15",
-        "v0"
-      ]
-    ],
-    [
-      "i2c_conv:LV2",
-      "bme:SCL",
-      "blue",
-      [
-        "h35",
-        "v0"
-      ]
-    ],
-    [
-      "i2c_conv:LV1",
-      "bme:SDA",
-      "green",
-      [
-        "h45",
-        "v0"
-      ]
-    ],
-    [
-      "i2c_conv:HV1",
-      "i2c_conv:LV1",
-      "",
-      [
-        "v0"
-      ]
-    ],
-    [
-      "i2c_conv:HV2",
-      "i2c_conv:LV2",
-      "",
       [
         "v0"
       ]

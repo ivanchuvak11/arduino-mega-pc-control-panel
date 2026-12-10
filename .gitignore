@@ -9,3 +9,5 @@ wokwi.vcd
 
 # Wokwi writes generated log files back from the virtual SD card.
 sdcard/*.CSV
+__pycache__/
+*.pyc
