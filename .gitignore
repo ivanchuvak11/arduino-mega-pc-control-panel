@@ -11,3 +11,4 @@ wokwi.vcd
 sdcard/*.CSV
 __pycache__/
 *.pyc
+docs/
