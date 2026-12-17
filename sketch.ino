@@ -36,8 +36,8 @@ constexpr uint8_t BTN_M2 = 8;
 constexpr uint8_t BTN_M3 = 9;
 constexpr uint8_t BTN_M4 = 10;
 constexpr uint8_t LED_R = 11;
-constexpr uint8_t LED_G = 12;
-constexpr uint8_t LED_B = 13;
+constexpr uint8_t LED_G = 13;
+constexpr uint8_t LED_B = 12;
 constexpr uint8_t BUZZER = 14;
 constexpr uint8_t RTC_CLK = 22;
 constexpr uint8_t RTC_DAT = 24;
@@ -79,6 +79,7 @@ Adafruit_ST7789 tft(TFT_CS, TFT_DC, TFT_RST);
 // Minimal 3-wire DS1302 RTC driver (CLK=22, DAT=24, RST=26)
 class SimpleDS1302 {
   DateTime lastValid{2026, 1, 1, 0, 0, 0};
+  unsigned long lastValidMs = 0;
   bool hasLastValid = false;
 
   static uint8_t bcd2dec(uint8_t v) { return (v >> 4) * 10 + (v & 0x0F); }
@@ -182,6 +183,16 @@ class SimpleDS1302 {
   }
 
 public:
+  void setSoftwareTime(const DateTime &dt) {
+    lastValid = dt;
+    lastValidMs = millis();
+    hasLastValid = true;
+  }
+
+  bool hasSyncedTime() const { return hasLastValid; }
+
+  uint8_t debugReadReg(uint8_t cmd) { return readReg(cmd); }
+
   void setDateTime(const DateTime &dt) {
     pinMode(RTC_CLK, OUTPUT);
     pinMode(RTC_RST, OUTPUT);
@@ -195,8 +206,7 @@ public:
     writeReg(0x8A, dec2bcd((dt.dayOfTheWeek() % 7) + 1));
     writeReg(0x8C, dec2bcd(dt.year() >= 2000 ? (dt.year() - 2000) : 26));
     writeReg(0x8E, 0x80);
-    lastValid = dt;
-    hasLastValid = true;
+    setSoftwareTime(dt);
   }
 
   bool begin() {
@@ -207,15 +217,16 @@ public:
 
     uint8_t secReg = 0xFF;
     uint8_t yrReg = 0xFF;
+    uint8_t monReg = 0xFF;
     bool busOk = false;
 
     for (uint8_t attempt = 0; attempt < 5; attempt++) {
       secReg = readReg(0x81);
-      yrReg = readReg(0x8D);
-      bool looksConnected = !(secReg == 0xFF && yrReg == 0xFF) &&
-                            validBcd(secReg & 0x7F, 59) &&
-                            validBcd(yrReg, 99);
-      if (looksConnected || (secReg != 0xFF && yrReg != 0xFF)) {
+      monReg = readReg(0x89);
+      yrReg  = readReg(0x8D);
+      bool allZero = (secReg == 0x00 && monReg == 0x00 && yrReg == 0x00);
+      bool allHigh = (secReg == 0xFF && monReg == 0xFF && yrReg == 0xFF);
+      if (!allZero && !allHigh) {
         busOk = true;
         break;
       }
@@ -224,31 +235,48 @@ public:
 
     Serial.print(F("DS1302_RAW: sec=0x"));
     Serial.print(secReg, HEX);
+    Serial.print(F(" mon=0x"));
+    Serial.print(monReg, HEX);
     Serial.print(F(" yr=0x"));
     Serial.println(yrReg, HEX);
-    if (!busOk) return false;
+
+    if (!busOk) {
+      // Try writing once in case fresh chip powered up with 0x00 registers
+      DateTime seed = hasLastValid ? now() : DateTime(F(__DATE__), F(__TIME__));
+      setDateTime(seed);
+      DateTime verify;
+      if (!readBurstOnce(verify)) {
+        return false;
+      }
+      setSoftwareTime(verify);
+      return true;
+    }
 
     if ((secReg & 0x80) || !validBcd(yrReg, 99) || bcd2dec(yrReg) < 25) {
-      DateTime compiled(F(__DATE__), F(__TIME__));
-      setDateTime(compiled);
-    } else {
-      DateTime current;
-      if (readBurstOnce(current)) {
-        lastValid = current;
-        hasLastValid = true;
-      }
+      DateTime seed = hasLastValid ? now() : DateTime(F(__DATE__), F(__TIME__));
+      setDateTime(seed);
     }
-    return true;
+
+    DateTime verify;
+    if (readBurstOnce(verify) || readBurstOnce(verify)) {
+      setSoftwareTime(verify);
+      return true;
+    }
+    return false;
   }
 
   DateTime now() {
     DateTime dt;
     if (readBurstOnce(dt) || readBurstOnce(dt)) {
-      lastValid = dt;
-      hasLastValid = true;
+      setSoftwareTime(dt);
       return dt;
     }
-    return hasLastValid ? lastValid : DateTime(F(__DATE__), F(__TIME__));
+    if (hasLastValid) {
+      uint32_t elapsedSec = (millis() - lastValidMs) / 1000UL;
+      return DateTime(lastValid.unixtime() + elapsedSec);
+    }
+    DateTime fallback(F(__DATE__), F(__TIME__));
+    return DateTime(fallback.unixtime() + (millis() / 1000UL));
   }
 } rtc;
 #else
@@ -420,7 +448,11 @@ void setStatusColor(uint8_t red, uint8_t green, uint8_t blue) {
 }
 
 String timestamp() {
+#ifdef DISPLAY_REAL_ST7789
+  if (!rtcReady && !rtc.hasSyncedTime()) {
+#else
   if (!rtcReady) {
+#endif
     char fallback[18];
     unsigned long seconds = millis() / 1000;
     snprintf(fallback, sizeof(fallback), "UPTIME %02lu:%02lu:%02lu",
@@ -639,6 +671,8 @@ bool syncRtcFromIso(const String &iso) {
 #ifdef DISPLAY_REAL_ST7789
   rtc.setDateTime(dt);
   rtcReady = rtc.begin();
+  dynamicDataDirty = true;
+  return true;
 #else
   if (!rtcReady) rtcReady = rtc.begin();
   if (rtcReady) rtc.adjust(dt);
@@ -1500,10 +1534,6 @@ void drawSettingsValue(uint8_t index) {
   bool isOn = true;
   if (index == 0) {
     val = String(logIntervalSec) + " с";
-  } else if (index == 1) {
-    isOn = demoMode; val = isOn ? "УВІМК" : "ВИМК";
-  } else if (index == 2) {
-    isOn = soundEnabled; val = isOn ? "УВІМК" : "ВИМК";
   } else {
     isOn = loggingEnabled; val = isOn ? "УВІМК" : "ВИМК";
   }
@@ -1530,8 +1560,9 @@ void setSettingsRowSelected(uint8_t index, bool selected) {
 
 void drawSettings() {
   prepareSubscreen("НАЛАШТУВАННЯ");
-  const char * const labels[] = {"Період запису", "Демо-режим", "Звук кнопок", "Запис на SD"};
-  for (uint8_t i = 0; i < 4; i++) {
+  if (settingsSelection >= 2) settingsSelection = 0;
+  const char * const labels[] = {"Період запису", "Запис на SD"};
+  for (uint8_t i = 0; i < 2; i++) {
     int16_t y = 35 + i * 43;
     drawUkText(22, y + 12, labels[i], COL_WHITE, COL_BG, FONT_MD);
     drawSettingsValue(i);
@@ -1651,6 +1682,25 @@ void processSerialLine(String line) {
     } else {
       Serial.println(F("TIME,ERROR"));
     }
+  } else if (line == "DIAG") {
+    Serial.print(F("DIAG,A0="));
+    Serial.print(analogRead(A0));
+    Serial.print(F(",CLK="));
+    Serial.print(digitalRead(ENC_CLK));
+    Serial.print(F(",DT="));
+    Serial.print(digitalRead(ENC_DT));
+    Serial.print(F(",SW="));
+    Serial.print(digitalRead(ENC_SW));
+    Serial.print(F(",RTC="));
+    Serial.print(rtcReady ? 1 : 0);
+#ifdef DISPLAY_REAL_ST7789
+    Serial.print(F(",SEC=0x"));
+    Serial.print(rtc.debugReadReg(0x81), HEX);
+    Serial.print(F(",YR=0x"));
+    Serial.print(rtc.debugReadReg(0x8D), HEX);
+#endif
+    Serial.print(F(",TS="));
+    Serial.println(timestamp());
   }
 }
 
@@ -1666,59 +1716,77 @@ void readSerial() {
   }
 }
 
-#ifdef DISPLAY_REAL_ST7789
-volatile int8_t encAccum = 0;
-volatile unsigned long lastEncMs = 0;
+// Bounce-proof Ben Buxton 7-state rotary encoder decoder
+constexpr uint8_t R_START     = 0x00;
+constexpr uint8_t R_CW_FINAL  = 0x01;
+constexpr uint8_t R_CW_BEGIN  = 0x02;
+constexpr uint8_t R_CW_NEXT   = 0x03;
+constexpr uint8_t R_CCW_BEGIN = 0x04;
+constexpr uint8_t R_CCW_FINAL = 0x05;
+constexpr uint8_t R_CCW_NEXT  = 0x06;
+constexpr uint8_t DIR_CW      = 0x10;
+constexpr uint8_t DIR_CCW     = 0x20;
+
+volatile uint8_t encState = R_START;
+volatile int8_t encStepQueue = 0;
+uint8_t encPrevState = 0x03;
 
 void isrEncoder() {
-  unsigned long now = millis();
-  if (now - lastEncMs > 30) {
-    encAccum++;
-    lastEncMs = now;
-  }
-}
-
-int8_t readEncoderDelta() {
-  noInterrupts();
-  int8_t steps = encAccum;
-  encAccum = 0;
-  interrupts();
-  return steps > 0 ? 1 : 0;
-}
-#else
-volatile int8_t encAccum = 0;
-volatile uint8_t encPrevState = 0x03;
-
-void isrEncoder() {
-  static const int8_t quadTable[16] = {
-    0, -1,  1,  0,
-    1,  0,  0, -1,
-   -1,  0,  0,  1,
-    0,  1, -1,  0
+  static const uint8_t ttable[7][4] = {
+    // R_START
+    {R_START,    R_CW_BEGIN,  R_CCW_BEGIN, R_START},
+    // R_CW_FINAL
+    {R_CW_NEXT,  R_START,     R_CW_FINAL,  R_START | DIR_CW},
+    // R_CW_BEGIN
+    {R_CW_NEXT,  R_CW_BEGIN,  R_START,     R_START},
+    // R_CW_NEXT
+    {R_CW_NEXT,  R_CW_BEGIN,  R_CW_FINAL,  R_START},
+    // R_CCW_BEGIN
+    {R_CCW_NEXT, R_START,     R_CCW_BEGIN, R_START},
+    // R_CCW_FINAL
+    {R_CCW_NEXT, R_CCW_FINAL, R_START,     R_START | DIR_CCW},
+    // R_CCW_NEXT
+    {R_CCW_NEXT, R_CCW_FINAL, R_CCW_BEGIN, R_START},
   };
-  uint8_t curr = (digitalRead(ENC_CLK) << 1) | digitalRead(ENC_DT);
-  uint8_t idx = (encPrevState << 2) | curr;
-  encAccum += quadTable[idx];
-  encPrevState = curr;
+  uint8_t pinState = (digitalRead(ENC_DT) << 1) | digitalRead(ENC_CLK);
+  encState = ttable[encState & 0x0F][pinState];
+  uint8_t result = encState & 0x30;
+  if (result == DIR_CW) {
+    if (encStepQueue < 4) encStepQueue++;
+  } else if (result == DIR_CCW) {
+    if (encStepQueue > -4) encStepQueue--;
+  }
 }
 
 int8_t readEncoderDelta() {
+  static unsigned long lastStepMs = 0;
   noInterrupts();
-  int8_t acc = encAccum;
-  int8_t steps = acc / 2;
-  if (steps != 0) {
-    encAccum = acc - steps * 2;
+  int8_t q = encStepQueue;
+  if (q == 0) {
+    interrupts();
+    return 0;
   }
+  if (millis() - lastStepMs < 18) {
+    interrupts();
+    return 0;
+  }
+  int8_t step = (q > 0) ? 1 : -1;
+  encStepQueue -= step;
   interrupts();
-  return steps;
+  lastStepMs = millis();
+  return step;
 }
-#endif
 
 bool pressed(uint8_t pin) {
   static uint8_t lastState[70];
   static unsigned long changedAt[70];
+  static bool initialized = false;
+  if (!initialized) {
+    for (uint8_t i = 0; i < 70; i++) lastState[i] = HIGH;
+    initialized = true;
+  }
   uint8_t current = digitalRead(pin);
-  if (current != lastState[pin] && millis() - changedAt[pin] > 25) {
+  if (current != lastState[pin] && millis() - changedAt[pin] > 20) {
     changedAt[pin] = millis();
     lastState[pin] = current;
     return current == LOW;
@@ -1741,14 +1809,6 @@ void enterSelected() {
         settingDesc = String("Період запису: ") + String(logIntervalSec) + " сек";
         break;
       case 1:
-        demoMode = !demoMode;
-        settingDesc = String("Демо-режим: ") + (demoMode ? "УВІМК" : "ВИМК");
-        break;
-      case 2:
-        soundEnabled = !soundEnabled;
-        settingDesc = String("Звук кнопок: ") + (soundEnabled ? "УВІМК" : "ВИМК");
-        break;
-      case 3:
         loggingEnabled = !loggingEnabled;
         settingDesc = String("Запис на SD: ") + (loggingEnabled ? "УВІМК" : "ВИМК");
         break;
@@ -1760,73 +1820,131 @@ void enterSelected() {
 }
 
 #ifdef DISPLAY_REAL_ST7789
-uint8_t potBucketWithHysteresis(int val, uint8_t current, uint8_t count) {
-  int32_t span = 1024L / count;
-  uint8_t target = static_cast<uint8_t>(constrain((static_cast<int32_t>(val) * count) / 1024L, 0, count - 1));
-  if (target > current && val >= (static_cast<int32_t>(current + 1) * span + 14)) return target;
-  if (target < current && val <= (static_cast<int32_t>(current) * span - 14)) return target;
+constexpr int POT_MIN_ACTIVE = 45;   // Trims left mechanical end-cap deadzone
+constexpr int POT_MAX_ACTIVE = 978;  // Trims right mechanical end-cap deadzone
+constexpr int POT_HYST       = 8;    // Anti-bounce hysteresis at bucket borders
+constexpr int POT_VOL_STEP   = 36;   // ~10 deg per volume step on Media screen
+
+uint8_t potBucketTrimmed(int val, uint8_t current, uint8_t count) {
+  int32_t activeRange = POT_MAX_ACTIVE - POT_MIN_ACTIVE;
+  int32_t clamped = constrain(val, POT_MIN_ACTIVE, POT_MAX_ACTIVE) - POT_MIN_ACTIVE;
+  int32_t span = activeRange / count;
+  uint8_t target = static_cast<uint8_t>(constrain((clamped * count) / activeRange, 0, count - 1));
+  if (target > current && clamped >= (static_cast<int32_t>(current + 1) * span + POT_HYST)) {
+    return target;
+  }
+  if (target < current && clamped <= (static_cast<int32_t>(current) * span - POT_HYST)) {
+    return target;
+  }
   return current;
+}
+
+int gPotFiltered = -1;
+int gPotLastActiveAdc = -1;
+bool gPotEngaged = false;
+
+void disengagePotentiometer() {
+  gPotEngaged = false;
+  if (gPotFiltered >= 0) gPotLastActiveAdc = gPotFiltered;
 }
 
 void handlePotentiometer() {
   static unsigned long lastSample = 0;
-  static int filtered = -1;
-  static int lastMediaVal = -1;
-  if (millis() - lastSample < 20) return;
+  static int mediaAnchor = -1;
+  static Screen lastPotScreen = SCREEN_NONE;
+
+  if (millis() - lastSample < 8) return;
   lastSample = millis();
 
-  int raw = analogRead(A0);
-  if (filtered < 0) {
-    filtered = raw;
-    lastMediaVal = raw;
+  // 4x oversampled ADC read eliminates jumper/supply spikes
+  int sum = analogRead(A0) + analogRead(A0) + analogRead(A0) + analogRead(A0);
+  int raw = sum >> 2;
+
+  if (gPotFiltered < 0) {
+    gPotFiltered = raw;
+    gPotLastActiveAdc = raw;
+    mediaAnchor = raw;
+    gPotEngaged = true; // Sync initial knob position cleanly on boot
+    lastPotScreen = currentScreen;
   } else {
-    filtered = (filtered * 3 + raw) / 4;
+    gPotFiltered = (gPotFiltered * 2 + raw * 2) >> 2;
   }
 
-  if (launchOverlayActive) return;
+  if (currentScreen != lastPotScreen) {
+    gPotLastActiveAdc = gPotFiltered;
+    mediaAnchor = gPotFiltered;
+    gPotEngaged = false; // Wait for deliberate knob twist after screen change
+    lastPotScreen = currentScreen;
+    return;
+  }
+
+  if (launchOverlayActive) {
+    gPotLastActiveAdc = gPotFiltered;
+    return;
+  }
+
+  // Only engage potentiometer when user actually turns it (>= 16 ADC units), so KY-040 is never overridden
+  if (!gPotEngaged) {
+    if (abs(gPotFiltered - gPotLastActiveAdc) >= 16) {
+      gPotEngaged = true;
+    } else {
+      return;
+    }
+  }
+
+  bool canDrawPartial = (!needsRedraw && renderedScreen == currentScreen);
 
   if (currentScreen == SCREEN_HOME) {
-    int8_t next = static_cast<int8_t>(potBucketWithHysteresis(filtered, homeSelection, HOME_COUNT));
+    int8_t next = static_cast<int8_t>(potBucketTrimmed(gPotFiltered, homeSelection, HOME_COUNT));
     if (next != homeSelection) {
       int8_t prev = homeSelection;
       homeSelection = next;
-      drawDockTab(prev, false);
-      drawDockTab(homeSelection, true);
+      gPotLastActiveAdc = gPotFiltered;
+      if (canDrawPartial) {
+        drawDockTab(prev, false);
+        drawDockTab(homeSelection, true);
+      }
     }
   } else if (currentScreen == SCREEN_LAUNCHER) {
-    int8_t next = static_cast<int8_t>(potBucketWithHysteresis(filtered, launcherSelection, LAUNCHER_COUNT));
+    int8_t next = static_cast<int8_t>(potBucketTrimmed(gPotFiltered, launcherSelection, LAUNCHER_COUNT));
     if (next != launcherSelection) {
       int8_t prev = launcherSelection;
       launcherSelection = next;
-      setLauncherTileSelected(prev, false);
-      setLauncherTileSelected(launcherSelection, true);
+      gPotLastActiveAdc = gPotFiltered;
+      if (canDrawPartial) {
+        setLauncherTileSelected(prev, false);
+        setLauncherTileSelected(launcherSelection, true);
+      }
     }
   } else if (currentScreen == SCREEN_SETTINGS) {
-    int8_t next = static_cast<int8_t>(potBucketWithHysteresis(filtered, settingsSelection, 4));
+    int8_t next = static_cast<int8_t>(potBucketTrimmed(gPotFiltered, settingsSelection, 2));
     if (next != settingsSelection) {
       int8_t prev = settingsSelection;
       settingsSelection = next;
-      setSettingsRowSelected(prev, false);
-      setSettingsRowSelected(settingsSelection, true);
+      gPotLastActiveAdc = gPotFiltered;
+      if (canDrawPartial) {
+        setSettingsRowSelected(prev, false);
+        setSettingsRowSelected(settingsSelection, true);
+      }
     }
   } else if (currentScreen == SCREEN_MEDIA) {
-    if (filtered - lastMediaVal >= 45) {
+    if (gPotFiltered - mediaAnchor >= POT_VOL_STEP) {
       sendCommand("VOLUME=UP");
-      lastMediaVal = filtered;
-    } else if (lastMediaVal - filtered >= 45) {
+      mediaAnchor = gPotFiltered;
+    } else if (mediaAnchor - gPotFiltered >= POT_VOL_STEP) {
       sendCommand("VOLUME=DOWN");
-      lastMediaVal = filtered;
+      mediaAnchor = gPotFiltered;
     }
   }
 }
 #endif
 
 void handleInput() {
-#ifdef DISPLAY_REAL_ST7789
-  handlePotentiometer();
-#endif
   int8_t delta = readEncoderDelta();
   if (delta && !launchOverlayActive) {
+#ifdef DISPLAY_REAL_ST7789
+    disengagePotentiometer();
+#endif
     if (currentScreen == SCREEN_HOME) {
       int8_t prev = homeSelection;
       homeSelection = (homeSelection + delta + HOME_COUNT) % HOME_COUNT;
@@ -1843,7 +1961,7 @@ void handleInput() {
       }
     } else if (currentScreen == SCREEN_SETTINGS) {
       int8_t prev = settingsSelection;
-      settingsSelection = (settingsSelection + delta + 4) % 4;
+      settingsSelection = (settingsSelection + delta + 2) % 2;
       if (prev != settingsSelection) {
         setSettingsRowSelected(prev, false);
         setSettingsRowSelected(settingsSelection, true);
@@ -1852,6 +1970,9 @@ void handleInput() {
       sendCommand(delta > 0 ? "VOLUME=UP" : "VOLUME=DOWN");
     }
   }
+#ifdef DISPLAY_REAL_ST7789
+  if (!delta) handlePotentiometer();
+#endif
 
 #ifdef DISPLAY_REAL_ST7789
   if (pressed(ENC_SW) || pressed(BTN_BACK)) enterSelected();
@@ -1959,14 +2080,9 @@ void setup() {
 
   const uint8_t inputPins[] = {ENC_CLK, ENC_DT, ENC_SW, BTN_BACK, BTN_HOME, BTN_M1, BTN_M2, BTN_M3, BTN_M4};
   for (uint8_t pin : inputPins) pinMode(pin, INPUT_PULLUP);
-#ifdef DISPLAY_REAL_ST7789
-  attachInterrupt(digitalPinToInterrupt(ENC_CLK), isrEncoder, FALLING);
-  attachInterrupt(digitalPinToInterrupt(ENC_DT), isrEncoder, FALLING);
-#else
   encPrevState = (digitalRead(ENC_CLK) << 1) | digitalRead(ENC_DT);
   attachInterrupt(digitalPinToInterrupt(ENC_CLK), isrEncoder, CHANGE);
   attachInterrupt(digitalPinToInterrupt(ENC_DT), isrEncoder, CHANGE);
-#endif
   pinMode(LED_R, OUTPUT);
   pinMode(LED_G, OUTPUT);
   pinMode(LED_B, OUTPUT);
@@ -1993,7 +2109,7 @@ void setup() {
   delay(10);
   tft.sendCommand(ST77XX_DISPON);
   delay(20);
-  tft.setRotation(1);
+  tft.setRotation(3);
   tft.setSPISpeed(4000000UL);
 #else
   tft.begin(4000000UL);
@@ -2026,7 +2142,7 @@ void loop() {
   retrySdCard();
   retryRtc();
 
-  if (loggingEnabled && millis() - lastLog >= static_cast<unsigned long>(logIntervalSec) * 1000UL) {
+  if (loggingEnabled && pcOnline && millis() - lastLog >= static_cast<unsigned long>(logIntervalSec) * 1000UL) {
     lastLog = millis();
     appendSystemLog();
     if (currentScreen == SCREEN_LOGS) dynamicDataDirty = true;

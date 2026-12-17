@@ -1,0 +1,156 @@
+% Типи стовпців таблиць без розтягування пробілів і без виходу тексту за межі
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+% Оформлення таблиць і рисунків (підписи чітко по центру)
+\renewcommand{\arraystretch}{1.18}
+\DeclareCaptionLabelFormat{myformat}{\textbf{#1 #2.}}
+
+\captionsetup[table]{
+    name=Табл.,
+    labelformat=myformat,
+    labelsep=space,
+    justification=centering,
+    singlelinecheck=false,
+    font=normalsize,
+    textfont=normalfont,
+    skip=8pt
+}
+
+\newcommand{\uniterablesection}[1]{%
+    \clearpage\phantomsection
+    \addcontentsline{toc}{section}{\texorpdfstring{\MakeUppercase{#1}}{#1}}
+    \section*{\centering\MakeUppercase{#1}}
+}
+
+% Титульна сторінка (шаблон НУВГП — гарантовано вміщується на 1 сторінку)
+\newcommand{\maketitlepage}[9]{%
+    \begin{titlepage}
+    \thispagestyle{empty}
+    \begingroup
+    \setstretch{1.15}
+    \setlength{\parindent}{0pt}
+    \begin{center}
+        \MakeUppercase{\textbf{#1}}\\[0.4em]
+        \textbf{#2}\\[0.8em]
+        \textbf{#3}
+    \end{center}
+    \vfill
+    \begin{center}
+        \MakeUppercase{\textbf{#4}}\\[0.35em]
+        з дисципліни «#5»\\[0.35em]
+        на тему:\\[0.35em]
+        «#6»
+    \end{center}
+    \vfill
+    \noindent\hfill
+    \begin{tabular}{@{}l@{}}
+        Виконав студент ННІКІТІ: \\
+        групи: #7 \\
+        #8 \\[0.9em]
+        Науковий керівник: \\
+        \parbox[t]{8.2cm}{\raggedright #9}
+    \end{tabular}
+    \vfill
+    \begin{center}
+        Рівне – 2026
+    \end{center}
+    \endgroup
+    \end{titlepage}
+}
+
+% Оформлення рисунків
+\captionsetup[figure]{
+    name=Рис.,
+    labelformat=myformat,
+    labelsep=space,
+    justification=centering,
+    singlelinecheck=false,
+    font=normalsize,
+    textfont=normalfont,
+}
+
+\captionsetup[lstlisting]{
+    labelformat=myformat,
+    labelsep=space,
+    justification=centering,
+    singlelinecheck=false,
+    font=normalsize,
+    textfont=normalfont,
+}
+
+\counterwithin{figure}{section}
+\counterwithin{table}{section}
+\AtBeginDocument{%
+    \counterwithin{lstlisting}{section}%
+    \renewcommand{\thelstlisting}{\arabic{section}.\arabic{lstlisting}}%
+}
+
+\renewcommand{\thefigure}{\arabic{section}.\arabic{figure}}
+\renewcommand{\thetable}{\arabic{section}.\arabic{table}}
+\renewcommand{\thesection}{\Roman{section}}
+\renewcommand{\thesubsection}{\arabic{section}.\arabic{subsection}}
+\renewcommand{\thesubsubsection}{\arabic{section}.\arabic{subsection}.\arabic{subsubsection}}
+
+\newcommand{\setfigure}[4][]{
+    \begin{figure}[H]
+    \centering
+    \includegraphics[width=#2]{#3}
+    \caption{#4}
+    \label{#1}
+    \end{figure}
+}
+
+% Заглушка для майбутніх фотографій/скриншотів (компактний LaTeX-блок)
+\newcommand{\photoplaceholder}[4]{%
+    \begin{figure}[H]
+    \centering
+    \setlength{\fboxsep}{10pt}%
+    \fcolorbox{black!45}{black!3}{%
+        \parbox{0.84\textwidth}{%
+            \centering
+            \vspace{0.35cm}%
+            \textbf{[ Місце для ілюстрації ]}\\[0.3em]
+            {\small \texttt{#2}}\\[0.3em]
+            {\small\itshape #4}%
+            \vspace{0.35cm}%
+        }%
+    }
+    \caption{#3}
+    \label{#1}
+    \end{figure}
+}
+
+% Парна заглушка для двох фото екранів TFT поруч на одній сторінці
+\newcommand{\dualphotoplaceholder}[6]{%
+    \begin{figure}[H]
+    \centering
+    \setlength{\fboxsep}{8pt}%
+    \fcolorbox{black!45}{black!3}{%
+        \parbox{0.44\textwidth}{%
+            \centering
+            \vspace{0.4cm}%
+            \textbf{[ Фото екрана 1 ]}\\[0.25em]
+            {\footnotesize \texttt{#2}}\\[0.25em]
+            {\footnotesize\itshape #3}%
+            \vspace{0.4cm}%
+        }%
+    }\hfill
+    \fcolorbox{black!45}{black!3}{%
+        \parbox{0.44\textwidth}{%
+            \centering
+            \vspace{0.4cm}%
+            \textbf{[ Фото екрана 2 ]}\\[0.25em]
+            {\footnotesize \texttt{#4}}\\[0.25em]
+            {\footnotesize\itshape #5}%
+            \vspace{0.4cm}%
+        }%
+    }
+    \caption{#6}
+    \label{#1}
+    \end{figure}
+}
+
+\newcommand{\tabref}[1]{табл.~\ref{#1}}
+\newcommand{\figref}[1]{рис.~\ref{#1}}

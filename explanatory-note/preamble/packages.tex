@@ -1,0 +1,42 @@
+\usepackage{geometry}
+\usepackage{iftex}
+\ifPDFTeX
+    \usepackage[T2A]{fontenc}
+    \usepackage[utf8]{inputenc}
+    \usepackage{tempora}
+\else
+    \usepackage{fontspec}
+    \IfFontExistsTF{Times New Roman}
+        {\setmainfont{Times New Roman}}
+        {\setmainfont{TeX Gyre Termes}}
+    \IfFontExistsTF{DejaVu Sans Mono}
+        {\setmonofont[Scale=0.82]{DejaVu Sans Mono}}
+        {\setmonofont[Scale=0.82]{Courier New}}
+\fi
+\usepackage[ukrainian]{babel}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{etoolbox}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{setspace}
+\usepackage{array}
+\usepackage{ragged2e}
+\usepackage{titlesec}
+\usepackage{indentfirst}
+\usepackage[titles]{tocloft}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{chngcntr}
+\usepackage{tabularx}
+\usepackage{xltabular}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds,calc}
+
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+\sloppy

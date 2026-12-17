@@ -1,0 +1,86 @@
+\uniterablesection{Додаток А}
+\setcounter{lstlisting}{0}
+\renewcommand{\thelstlisting}{А.\arabic{lstlisting}}
+
+\textbf{А.1. Структура програмного проєкту}
+
+{\footnotesize
+\begin{verbatim}
+arduino-mega-pc-control-panel/
+  sketch.ino           основна прошивка Arduino Mega 2560 (C++)
+  uk_font.h            2-бітні згладжені українські шрифти (PROGMEM)
+  app_icons.h          RGB565 іконки програм (32x32 та 48x48)
+  platformio.ini       конфігурація збірки проєкту у PlatformIO
+  pc-agent/
+    pc_agent.py        супровідний Windows-агент (Python)
+    config.json        налаштування COM-порту, погоди м. Рівне та 4 програм
+    start_agent.bat    скрипт запуску агента у користувацькій сесії Windows
+    downloads/         вивантажені журнали SYSTEM.CSV і EVENTS.CSV
+  explanatory-note/    матеріали пояснювальної записки (Overleaf / XeLaTeX)
+\end{verbatim}
+}
+
+\textbf{А.2. Пакетний рендерер українського шрифту (\texttt{sketch.ino})}
+
+\begin{lstlisting}[language=ArduinoCpp, style=codebox, caption={Оптимізоване 2-бітне антиаліасингове виведення тексту з PROGMEM}]
+void drawUkText(int16_t x, int16_t y, const String &text,
+                uint16_t fg, uint16_t bg, UkFontSize sz,
+                uint8_t fixedCols, bool rightAlign) {
+  selectTftBus();
+  uint16_t pal[4] = { bg, blendRgb565(bg, fg, 85), blendRgb565(bg, fg, 172), fg };
+  uint16_t cellBuf[360];
+  tft.startWrite();
+  for (uint8_t col = 0; col < totalCols; col++) {
+    const uint8_t *gPtr = fontBase + static_cast<uint16_t>(gIdx) * stride;
+    uint16_t pxIdx = 0;
+    for (uint8_t bIdx = 0; bIdx < stride && pxIdx < totalPx; bIdx++) {
+      uint8_t packed = pgm_read_byte(gPtr + bIdx);
+      cellBuf[pxIdx++] = pal[(packed >> 6) & 0x03];
+      if (pxIdx < totalPx) cellBuf[pxIdx++] = pal[(packed >> 4) & 0x03];
+      if (pxIdx < totalPx) cellBuf[pxIdx++] = pal[(packed >> 2) & 0x03];
+      if (pxIdx < totalPx) cellBuf[pxIdx++] = pal[packed & 0x03];
+    }
+    tft.setAddrWindow(x + static_cast<int16_t>(col) * cw, y, cw, ch);
+    tft.writePixels(cellBuf, totalPx);
+  }
+  tft.endWrite();
+}
+\end{lstlisting}
+
+\clearpage
+\noindent\textbf{А.3. Конфігурація локації погоди та програм (\texttt{pc-agent/config.json})}
+
+\begin{lstlisting}[style=codebox, caption={Налаштування погоди м. Рівне та швидкого запуску програм M1--M4}]
+{
+  "serial_port": "auto", "baud_rate": 115200, "disk_path": "C:\\",
+  "weather": { "city": "(*@\texttt{Рівне}@*)", "latitude": 50.6199, "longitude": 26.2516 },
+  "programs": {
+    "0": { "name": "Google Chrome",
+           "command": ["C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"] },
+    "1": { "name": "VS Code",
+           "command": ["C:\\Program Files\\Microsoft VS Code\\Code.exe"] },
+    "2": { "name": "Arduino IDE",
+           "command": ["%LOCALAPPDATA%\\Programs\\Arduino IDE\\Arduino IDE.exe"] },
+    "3": { "name": "NitroSense",
+           "command": ["explorer.exe",
+                       "shell:AppsFolder\\AcerIncorporated.NitroSenseV31_48frkmn4z8aw4!App"] }
+  }
+}
+\end{lstlisting}
+
+\noindent\textbf{А.4. Приклади сформованих журналів на карті MicroSD}
+
+{\scriptsize
+\begin{verbatim}
+--- SYSTEM.CSV (UTF-8 BOM, роздільник ;) ---
+Дата і час;CPU (%);Темп. CPU (°C);GPU (%);Темп. GPU (°C);ОЗП (ГБ);Диск (%);Мережа;Погода;Статус ПК
+2026-12-10 15:08:55;14.2%;54.0°C;28.0%;50.0°C;8.2 / 15.8 ГБ;38.5%;Пр 1.4 / Від 0.2;Рівне -1.6°C;ОНЛАЙН
+
+--- EVENTS.CSV (UTF-8 BOM, роздільник ;) ---
+Дата і час;Категорія;Опис події
+2026-12-10 15:04:01;ЖУРНАЛ;Файли логів очищено та створено наново
+2026-12-10 15:05:10;ЗВ'ЯЗОК;ПК підключено
+2026-12-10 15:05:24;ЗАПУСК ПРОГРАМИ;Google Chrome [M1]
+2026-12-10 15:05:40;МЕДІА;Пуск / Пауза [M2]
+\end{verbatim}
+}
